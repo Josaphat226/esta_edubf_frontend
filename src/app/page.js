@@ -1,152 +1,144 @@
 'use client'
 
+import { useEffect } from 'react'
 import Link from 'next/link'
-import { Users, FileText, Download, Eye, TrendingUp, TrendingDown, Flag } from 'lucide-react'
-import AdminShell, { Carte, useAdmin } from '@/components/admin/AdminShell'
-import { Courbes, Barres } from '@/components/admin/Graphiques'
-import { useListe } from '@/components/admin/useListe'
-import { nombre, octets, evolution, ilYa, phrase } from '@/lib/adminFormats'
-import { initiales, nomType } from '@/lib/formats'
+import Image from 'next/image'
+import { useRouter } from 'next/navigation'
+import { LogIn, UserPlus, FileText, ClipboardCheck, BookOpen, ShieldCheck } from 'lucide-react'
+import { useAuth } from '@/context/AuthContext'
+import Logo from '@/components/Logo'
 
-const COURBES = [
-  { cle: 'inscriptions', label: 'Inscriptions', couleur: '#F59E0B' },
-  { cle: 'depots', label: 'Dépôts', couleur: '#1A1A2E' },
-  { cle: 'vues', label: 'Lectures', couleur: '#10B981' },
-  { cle: 'telechargements', label: 'Téléchargements', couleur: '#FF6B35' },
+const POINTS = [
+  { type: 'sujet', Icone: FileText, titre: 'Anciens sujets', texte: 'Examens, devoirs et partiels des années passées, classés par filière et par année.' },
+  { type: 'corrige', Icone: ClipboardCheck, titre: 'Corrigés', texte: 'Vérifie tes réponses et comprends tes erreurs avec les corrigés partagés.' },
+  { type: 'cours', Icone: BookOpen, titre: 'Cours et TD', texte: 'Les cours, TD et TP déposés par les autres étudiants, à lire directement en ligne.' },
 ]
 
-function Tendance({ actuel, avant }) {
-  const v = evolution(actuel, avant)
-  if (v === null) return <span className="ad-tend ad-tend-haut"><TrendingUp size={14} /> nouveau</span>
-  if (v === 0) return <span className="ad-tend">stable</span>
-  return (
-    <span className={`ad-tend ${v > 0 ? 'ad-tend-haut' : 'ad-tend-bas'}`}>
-      {v > 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
-      {v > 0 ? '+' : ''}{v} %
-    </span>
-  )
-}
+const ETAPES = [
+  { titre: 'Crée ton compte', texte: 'Avec ton matricule ESTA, ta filière et ton année.' },
+  { titre: 'Confirme ton e-mail', texte: 'Un lien t\'est envoyé : un clic et ton accès est ouvert.' },
+  { titre: 'Lis, télécharge, partage', texte: 'Ouvre les documents en ligne et dépose les tiens.' },
+]
 
-function Tableau() {
-  const { admin } = useAdmin()
-  const { data, chargement, erreur } = useListe('/admin/overview', {})
+export default function Accueil() {
+  const { user, loading } = useAuth()
+  const router = useRouter()
 
-  if (chargement && !data) return <p className="app-chargement">Chargement…</p>
-  if (erreur || !data) return <p className="app-chargement">{erreur || 'Impossible de charger les données.'}</p>
+  // Déjà connecté : on va directement à la liste
+  useEffect(() => {
+    if (!loading && user) router.replace('/sujets')
+  }, [user, loading, router])
 
-  const t = data.totaux
-  const prenom = (admin.nom || '').split(' ')[0]
-
-  const cartes = [
-    { icone: Users, label: 'Étudiants inscrits', valeur: t.comptes, sous: `${t.comptes_verifies} e-mail(s) confirmé(s)`,
-      tend: <Tendance actuel={t.inscriptions_7j} avant={t.inscriptions_7j_avant} />, ton: 'ambre' },
-    { icone: FileText, label: 'Documents publiés', valeur: t.documents, sous: `${t.depots_7j} cette semaine`,
-      tend: <Tendance actuel={t.depots_7j} avant={t.depots_7j_avant} />, ton: 'ink' },
-    { icone: Eye, label: 'Lectures', valeur: t.vues, sous: 'depuis le début', ton: 'vert' },
-    { icone: Download, label: 'Téléchargements', valeur: t.telechargements, sous: 'depuis le début', ton: 'orange' },
-  ]
+  if (loading || user) {
+    return <div className="lp" />
+  }
 
   return (
-    <>
-      <section className="ad-bienvenue">
-        <div className="ad-bienvenue-texte">
-          <h1>Bonjour {prenom}</h1>
-          <p>Voici l&apos;état de la plateforme aujourd&apos;hui.</p>
+    <div className="lp">
+      {/* Barre du haut */}
+      <header className="lp-nav">
+        <div className="lp-cadre lp-nav-in">
+          <Logo href="/" />
+          <div className="lp-nav-actions">
+            <Link href="/connexion" className="btn btn-secondary btn-sm">Se connecter</Link>
+            <Link href="/inscription" className="btn btn-primary btn-sm">Créer un compte</Link>
+          </div>
         </div>
-        <div className="ad-bienvenue-chiffres">
-          <div><b>{nombre(t.actifs_7j)}</b><span>actifs cette semaine</span></div>
-          <div><b>{nombre(t.inscriptions_7j)}</b><span>nouveaux inscrits (7 j)</span></div>
-          <div><b>{octets(t.stockage_octets)}</b><span>de stockage utilisé</span></div>
+      </header>
+
+      {/* Grande image d'ouverture, assombrie, avec peu de texte */}
+      <section className="lp-fond">
+        <Image
+          src="/images/accueil-fond.jpg"
+          alt="Étudiants de l'ESTA"
+          fill
+          priority
+          sizes="100vw"
+          style={{ objectFit: 'cover', objectPosition: 'center 35%' }}
+        />
+        <div className="lp-voile" />
+
+        <div className="lp-fond-in apparait">
+          <span className="lp-etiquette">
+            <ShieldCheck size={15} strokeWidth={2} />
+            Accès privé · étudiants ESTA
+          </span>
+          <h1 className="lp-titre">
+            Les sujets de ton université.
+            <span>Au même endroit.</span>
+          </h1>
+          <p className="lp-texte">
+            Anciens examens, corrigés et cours de ta filière, à lire directement en ligne.
+          </p>
+          <div className="lp-boutons">
+            <Link href="/inscription" className="btn btn-primary">
+              <UserPlus size={18} strokeWidth={2} />
+              Créer un compte
+            </Link>
+            <Link href="/connexion" className="btn btn-verre">
+              <LogIn size={18} strokeWidth={1.75} />
+              Se connecter
+            </Link>
+          </div>
+        </div>
+
+        {/* Nuage flou en bas du hero, qui se fond dans la section suivante */}
+        <div className="lp-nuage" aria-hidden="true">
+          <i /><i /><i /><i /><i /><i /><i /><i />
         </div>
       </section>
 
-      {t.signalements_en_attente > 0 && (
-        <Link href="/admin/signalements" className="ad-alerte">
-          <Flag size={18} strokeWidth={1.75} />
-          <span><b>{t.signalements_en_attente}</b> signalement{t.signalements_en_attente > 1 ? 's' : ''} en attente de traitement</span>
-          <em>Traiter →</em>
-        </Link>
-      )}
+      {/* Ce qu'on y trouve */}
+      <section className="lp-section">
+        <div className="lp-cadre">
+          <div className="lp-section-titre">
+            <h2>Tout pour préparer tes examens</h2>
+            <p>Les documents sont déposés par les étudiants eux-mêmes, et ils sont gratuits.</p>
+          </div>
+          <div className="lp-cartes">
+            {POINTS.map(({ type, Icone, titre, texte }) => (
+              <div key={titre} className="lp-carte" data-type={type}>
+                <span className="lp-carte-icone"><Icone size={22} strokeWidth={1.9} /></span>
+                <strong>{titre}</strong>
+                <span>{texte}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      <div className="ad-cartes">
-        {cartes.map((c) => {
-          const Icone = c.icone
-          return (
-            <div key={c.label} className={`ad-stat ad-ton-${c.ton}`}>
-              <span className="ad-stat-icone"><Icone size={20} strokeWidth={1.75} /></span>
-              <span className="ad-stat-valeur">{nombre(c.valeur)}</span>
-              <span className="ad-stat-label">{c.label}</span>
-              <span className="ad-stat-pied">{c.tend}<small>{c.sous}</small></span>
-            </div>
-          )
-        })}
-      </div>
+      {/* Comment ça marche */}
+      <section className="lp-section">
+        <div className="lp-cadre">
+          <div className="lp-section-titre">
+            <h2>Comment ça marche</h2>
+          </div>
+          <div className="lp-etapes">
+            {ETAPES.map((e) => (
+              <div key={e.titre} className="lp-etape">
+                <strong>{e.titre}</strong>
+                <span>{e.texte}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      <div className="ad-grille ad-grille-2-1">
-        <Carte titre="Activité des 30 derniers jours" sousTitre="Touche une courbe dans la légende pour l'afficher ou la masquer"
-          droite={<Link href="/admin/statistiques" className="ad-lien-carte">Toutes les statistiques →</Link>}>
-          <Courbes serie={data.serie} courbes={COURBES} />
-        </Carte>
+      {/* Appel final */}
+      <section className="lp-final">
+        <div className="lp-cadre">
+          <div className="lp-final-in">
+            <h2>Prêt à réviser ?</h2>
+            <p>Crée ton compte en une minute et accède à tous les documents de ta filière.</p>
+            <Link href="/inscription" className="btn btn-primary">
+              <UserPlus size={18} strokeWidth={2} />
+              Créer un compte
+            </Link>
+          </div>
+        </div>
+      </section>
 
-        <Carte titre="Matières les plus téléchargées">
-          <Barres lignes={data.matieres.map((m) => ({ label: m.matiere, valeur: m.telechargements }))}
-            vide="Aucun téléchargement pour l'instant." />
-        </Carte>
-      </div>
-
-      <div className="ad-grille ad-grille-2">
-        <Carte titre="Derniers inscrits" droite={<Link href="/admin/etudiants" className="ad-lien-carte">Voir tous →</Link>}>
-          {data.derniers_inscrits.length === 0 ? <p className="gr-vide">Aucun inscrit.</p> : (
-            <ul className="ad-liste">
-              {data.derniers_inscrits.map((u) => (
-                <li key={u.id}>
-                  <Link href={`/admin/etudiants?q=${encodeURIComponent(u.email)}`} className="ad-ligne">
-                    <span className="ad-avatar ad-avatar-s">{initiales(u.prenom, u.nom)}</span>
-                    <span className="ad-ligne-corps">
-                      <b>{u.prenom} {u.nom}</b>
-                      <small>{u.filiere} · {u.annee}{u.email_verifie ? '' : ' · e-mail non confirmé'}</small>
-                    </span>
-                    <small className="ad-ligne-date">{ilYa(u.date_inscription)}</small>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Carte>
-
-        <Carte titre="Activité récente" droite={<Link href="/admin/journal" className="ad-lien-carte">Tout le journal →</Link>}>
-          {data.activite.length === 0 ? <p className="gr-vide">Rien pour l&apos;instant : le journal se remplit à partir de maintenant.</p> : (
-            <ul className="ad-liste">
-              {data.activite.map((e) => {
-                const p = phrase(e)
-                return (
-                  <li key={e.id} className="ad-ligne">
-                    <span className={`ad-point ad-point-${e.acteur_type}`} />
-                    <span className="ad-ligne-corps">
-                      <span><b>{p.qui}</b> {p.texte}{p.cible}</span>
-                    </span>
-                    <small className="ad-ligne-date">{ilYa(e.date_evenement)}</small>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Carte>
-      </div>
-
-      {data.types.length > 0 && (
-        <Carte titre="Documents par type">
-          <Barres lignes={data.types.map((x) => ({ label: nomType(x.type), valeur: x.documents }))} />
-        </Carte>
-      )}
-    </>
-  )
-}
-
-export default function PageAdmin() {
-  return (
-    <AdminShell>
-      <Tableau />
-    </AdminShell>
+      <footer className="lp-pied">EduBF ESTA · Une plateforme entre étudiants</footer>
+    </div>
   )
 }
