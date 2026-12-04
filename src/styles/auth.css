@@ -1,0 +1,365 @@
+/* ============================================================
+   MARQUE (logo), PAGES DE CONNEXION ET ACCUEIL
+   Aucun dégradé : uniquement des aplats de couleur.
+   ============================================================ */
+
+/* Marque : un carré ambre avec un E + le nom */
+.marque {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text);
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+.marque::before {
+  content: "E";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 1rem;
+  font-weight: 900;
+}
+.marque em { font-style: normal; font-weight: 600; color: var(--accent-press); }
+/* Sur fond sombre */
+.marque-claire { color: #fff; }
+.marque-claire em { color: #FBBF24; }
+
+/* ============================================================
+   CONNEXION / INSCRIPTION : une carte claire, formulaire à gauche,
+   photo à droite, posée sur un fond clair
+   ============================================================ */
+.auth-fond {
+  position: relative;
+  overflow: hidden;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background: var(--bg);
+}
+/* Deux formes pleines derrière la carte, pour donner de la vie */
+.auth-fond::before {
+  content: "";
+  position: absolute;
+  left: -70px;
+  bottom: 6%;
+  width: 220px;
+  height: 220px;
+  border-radius: 44px 90px 120px 56px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.auth-fond::after {
+  content: "";
+  position: absolute;
+  right: 6%;
+  top: -46px;
+  width: 130px;
+  height: 124px;
+  border-radius: 40px;
+  background: var(--orange);
+  pointer-events: none;
+}
+
+.auth-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  max-width: 980px;
+  min-height: 620px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 30px 80px -24px rgba(26, 26, 46, 0.35), 0 0 0 1px var(--line);
+  animation: monter 0.6s var(--ease) both;
+}
+.auth-card-simple { max-width: 460px; min-height: 0; }
+
+.auth-left {
+  display: flex;
+  flex: 1.35;
+  flex-direction: column;
+  padding: 2.75rem 3rem;
+  min-width: 0;
+}
+.auth-card-simple .auth-left { flex: 1; }
+.auth-left .marque { align-self: flex-start; margin-bottom: 2.25rem; }
+
+.auth-form-box { flex: 1; }
+.auth-title {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+}
+.auth-subtitle { font-size: 1rem; color: var(--text-2); margin-bottom: 1.75rem; line-height: 1.45; }
+
+/* Volet photo, avec une petite carte pleine en bas */
+.auth-right {
+  position: relative;
+  flex: 1;
+  min-width: 300px;
+  margin: 12px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--ink);
+}
+.auth-legende {
+  position: absolute;
+  z-index: 1;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #FBBF24;
+}
+.auth-legende strong { display: block; font-size: 0.9rem; color: #fff; }
+.auth-legende span { font-size: 0.78rem; color: rgba(255, 255, 255, 0.72); }
+
+@media (max-width: 800px) {
+  .auth-card { max-width: 480px; min-height: 0; }
+  .auth-right { display: none; }
+}
+@media (max-width: 560px) {
+  .auth-fond { padding: 0.75rem; align-items: flex-start; }
+  .auth-fond::before { width: 130px; height: 130px; left: -50px; bottom: 4%; }
+  .auth-fond::after { width: 84px; height: 80px; right: 5%; top: -30px; }
+  .auth-card { min-height: 0; border-radius: 20px; }
+  .auth-left { padding: 1.6rem 1.3rem 1.8rem; }
+  .auth-left .marque { margin-bottom: 1.5rem; }
+  .auth-row { grid-template-columns: 1fr; }
+  .auth-title { font-size: 1.7rem; }
+}
+
+/* ============================================================
+   PAGE D'ACCUEIL (avant la connexion)
+   Barre blanche, bandeau sombre, 3 cartes, 3 étapes, appel final
+   ============================================================ */
+.lp { min-height: 100dvh; background: var(--bg); }
+.lp-cadre { width: 100%; max-width: 1140px; margin: 0 auto; padding: 0 1.5rem; }
+
+/* ----- Barre du haut ----- */
+.lp-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.lp-nav-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+}
+.lp-nav-actions { display: flex; align-items: center; gap: 0.5rem; }
+
+/* ----- Bandeau sombre ----- */
+.lp-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink);
+  color: #fff;
+}
+.lp-forme { position: absolute; pointer-events: none; }
+.lp-forme-1 { left: -90px; bottom: -60px; width: 210px; height: 210px; border-radius: 44px 90px 120px 56px; background: var(--accent); }
+.lp-forme-2 { right: 5%; top: -50px; width: 130px; height: 124px; border-radius: 40px; background: var(--orange); }
+.lp-forme-3 { right: 3%; bottom: 40px; width: 84px; height: 84px; border-radius: 50%; background: #B91C1C; }
+
+.lp-hero-in {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 3.5rem;
+  align-items: center;
+  padding-top: 4.5rem;
+  padding-bottom: 4.5rem;
+}
+.lp-etiquette {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #FBBF24;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.lp-titre {
+  font-size: clamp(2.2rem, 4.8vw, 3.7rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+.lp-titre span { display: block; color: var(--accent); }
+.lp-texte {
+  max-width: 30rem;
+  margin: 1.25rem 0 2rem;
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.76);
+}
+.lp-boutons { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.lp-boutons .btn { height: 52px; padding: 0 1.7rem; font-size: 1rem; }
+
+.lp-photo {
+  position: relative;
+  aspect-ratio: 4 / 4.2;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #24243D;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.lp-photo-carte {
+  position: absolute;
+  z-index: 1;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--text);
+}
+.lp-photo-carte i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--accent-wash);
+  color: var(--accent-text);
+}
+.lp-photo-carte strong { display: block; font-size: 0.92rem; }
+.lp-photo-carte span { font-size: 0.8rem; color: var(--text-2); }
+
+/* ----- Sections ----- */
+.lp-section { padding: 4.5rem 0 1rem; }
+.lp-section-titre { text-align: center; margin-bottom: 2.25rem; }
+.lp-section-titre h2 { font-size: 2rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.15; }
+.lp-section-titre p { max-width: 34rem; margin: 0.6rem auto 0; color: var(--text-2); }
+
+.lp-cartes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+.lp-carte {
+  padding: 1.6rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.lp-carte-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 1.1rem;
+  border-radius: 14px;
+  background: var(--t-wash);
+  color: var(--t-ink);
+}
+.lp-carte strong { display: block; margin-bottom: 0.35rem; font-size: 1.08rem; letter-spacing: -0.02em; }
+.lp-carte span { font-size: 0.93rem; line-height: 1.55; color: var(--text-2); }
+
+.lp-etapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; counter-reset: etape; }
+.lp-etape { position: relative; padding: 1.6rem 1.6rem 1.6rem 5rem; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.lp-etape::before {
+  counter-increment: etape;
+  content: counter(etape);
+  position: absolute;
+  left: 1.4rem;
+  top: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.lp-etape strong { display: block; margin-bottom: 0.3rem; font-size: 1.02rem; }
+.lp-etape span { font-size: 0.92rem; line-height: 1.5; color: var(--text-2); }
+
+/* ----- Appel final ----- */
+.lp-final { padding: 4rem 0 4.5rem; }
+.lp-final-in {
+  position: relative;
+  overflow: hidden;
+  padding: 3rem 1.5rem;
+  border-radius: 24px;
+  background: var(--ink);
+  color: #fff;
+  text-align: center;
+}
+.lp-final-in::before {
+  content: "";
+  position: absolute;
+  left: -50px;
+  top: -50px;
+  width: 140px;
+  height: 140px;
+  border-radius: 34px 60px 70px 40px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.lp-final-in::after {
+  content: "";
+  position: absolute;
+  right: -30px;
+  bottom: -40px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: var(--orange);
+  pointer-events: none;
+}
+.lp-final-in > * { position: relative; z-index: 1; }
+.lp-final-in h2 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.035em; }
+.lp-final-in p { max-width: 30rem; margin: 0.6rem auto 1.6rem; color: rgba(255, 255, 255, 0.74); }
+.lp-final-in .btn { height: 52px; padding: 0 1.8rem; font-size: 1rem; }
+
+.lp-pied { padding: 0 1.5rem 2rem; text-align: center; font-size: 0.82rem; color: var(--text-3); }
+
+@media (max-width: 900px) {
+  .lp-hero-in { grid-template-columns: 1fr; gap: 2.5rem; padding-top: 3rem; padding-bottom: 3.5rem; }
+  .lp-photo { aspect-ratio: 16 / 11; }
+  .lp-forme-1 { width: 140px; height: 140px; left: -60px; bottom: -40px; }
+  .lp-forme-2 { width: 90px; height: 86px; top: -34px; }
+  .lp-forme-3 { display: none; }
+  .lp-cartes, .lp-etapes { grid-template-columns: 1fr; }
+  .lp-section { padding-top: 3rem; }
+}
+@media (max-width: 560px) {
+  .lp-cadre { padding: 0 1.1rem; }
+  .lp-nav-in { height: 60px; }
+  .lp-nav-actions .btn-secondary { display: none; }
+  .lp-texte { font-size: 1.02rem; }
+  .lp-boutons .btn { flex: 1; padding: 0 1rem; }
+  .lp-section-titre h2, .lp-final-in h2 { font-size: 1.55rem; }
+}

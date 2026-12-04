@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+
+# lecteur PDF (copié par scripts/copier-pdfjs.js)
+/public/pdfjs

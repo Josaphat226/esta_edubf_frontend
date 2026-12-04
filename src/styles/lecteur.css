@@ -1,0 +1,114 @@
+/* ============================================================
+   LECTEUR INTÉGRÉ (PDF et images)
+   ============================================================ */
+.lecteur {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--ink);
+}
+
+/* Fermé : un grand bouton "Lire" */
+.lecteur-ferme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 3.5rem 1.5rem;
+  text-align: center;
+}
+.lecteur-ferme h2 { color: #fff; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; }
+.lecteur-ferme p { max-width: 24rem; margin-bottom: 0.75rem; font-size: 0.9rem; color: rgba(255, 255, 255, 0.7); }
+
+/* Barre d'outils */
+.lecteur-barre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0.5rem 0.75rem;
+  background: var(--ink);
+  color: #fff;
+}
+.lecteur-barre .btn-quiet { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.lecteur-barre .btn-quiet:hover:not(:disabled) { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.lecteur-groupe { display: flex; align-items: center; gap: 0.25rem; }
+.lecteur-page { min-width: 5.5rem; padding-left: 0.5rem; font-size: 0.82rem; font-weight: 500; color: rgba(255, 255, 255, 0.75); font-variant-numeric: tabular-nums; }
+.lecteur-zoom { min-width: 3.2rem; text-align: center; font-size: 0.82rem; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+
+/* Zone de lecture */
+.lecteur-zone {
+  position: relative;
+  height: clamp(440px, 78vh, 880px);
+  overflow: auto;
+  background: #23233A;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.lecteur-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  min-width: 100%;
+  padding: 18px;
+}
+.lecteur-feuille {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 8px 28px rgba(0, 0, 0, 0.1);
+}
+.lecteur-feuille canvas { display: block; width: 100%; height: 100%; }
+.lecteur-image {
+  display: block;
+  max-width: none;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 8px 28px rgba(0, 0, 0, 0.1);
+}
+
+/* Chargement et erreur, au centre de la zone */
+.lecteur-etat {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+.lecteur-detail { max-width: 30rem; font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); overflow-wrap: anywhere; }
+.lecteur-etat-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+
+.lecteur-etat svg { color: rgba(255, 255, 255, 0.5); }
+.lecteur-progres { width: 180px; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, 0.18); }
+.lecteur-progres span { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width 0.2s linear; }
+
+/* Plein écran (fonctionne aussi sur iPhone, où l'API native n'existe pas) */
+.lecteur-plein {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  border-radius: 0;
+  animation: fondu 0.2s ease both;
+}
+.lecteur-plein .lecteur-zone { flex: 1; height: auto; }
+.lecteur-plein .lecteur-barre { padding-top: calc(0.5rem + env(safe-area-inset-top, 0px)); }
+
+@media (max-width: 720px) {
+  .lecteur-zone { height: clamp(380px, 72dvh, 760px); }
+  .lecteur-pages { padding: 10px; gap: 10px; }
+  .lecteur-barre .btn-texte { display: none; }
+  .lecteur-page { min-width: 4.4rem; }
+}
