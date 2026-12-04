@@ -49,7 +49,7 @@ export default function Accueil() {
       {/* Grande image d'ouverture, assombrie, avec peu de texte */}
       <section className="lp-fond">
         <Image
-          src="/images/accueil-fond.jpg"
+          src="/images/hero-esta.jpg"
           alt="Étudiants de l'ESTA"
           fill
           priority
