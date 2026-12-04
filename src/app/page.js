@@ -68,7 +68,7 @@ export default function Accueil() {
             <span>Au même endroit.</span>
           </h1>
           <p className="lp-texte">
-            Anciens examens, corrigés et cours de ta filière, à lire directement en ligne.
+            
           </p>
           <div className="lp-boutons">
             <Link href="/inscription" className="btn btn-primary">
