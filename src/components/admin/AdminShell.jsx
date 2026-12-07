@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  LayoutDashboard, BarChart3, FileText, Flag, Users, ScrollText,
+  LayoutDashboard, BarChart3, FileText, Flag, Users, ScrollText, MessagesSquare,
   Menu, X, Search, LogOut, ExternalLink,
 } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -20,7 +20,8 @@ const MENU = [
       { href: '/admin', label: 'Tableau de bord', icone: LayoutDashboard, exact: true },
       { href: '/admin/statistiques', label: 'Statistiques', icone: BarChart3 },
       { href: '/admin/documents', label: 'Documents', icone: FileText },
-      { href: '/admin/signalements', label: 'Signalements', icone: Flag, badge: true },
+      { href: '/admin/signalements', label: 'Signalements', icone: Flag, badge: 'documents' },
+      { href: '/admin/forum', label: 'Forum', icone: MessagesSquare, badge: 'forum' },
     ],
   },
   {
@@ -39,6 +40,8 @@ export default function AdminShell({ children }) {
   const chemin = usePathname()
   const [admin, setAdmin] = useState(null)
   const [stats, setStats] = useState(null)
+    const [statsForum, setStatsForum] = useState(null)
+
   const [ouvert, setOuvert] = useState(false)
   const [recherche, setRecherche] = useState('')
 
@@ -51,6 +54,7 @@ export default function AdminShell({ children }) {
 
   const actualiserStats = useCallback(() => {
     api.get('/admin/stats').then((r) => setStats(r.data.stats)).catch(() => {})
+    api.get('/admin/forum/stats').then((r) => setStatsForum(r.data.stats)).catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -76,12 +80,14 @@ export default function AdminShell({ children }) {
   }
 
   if (!admin) return <div className="ad-attente">Chargement…</div>
-
-  const enAttente = stats?.signalements_en_attente || 0
+  const badges = {
+    documents: stats?.signalements_en_attente || 0,
+    forum: statsForum?.signalements_en_attente || 0,
+  }
   const [prenom = '', ...reste] = (admin.nom || 'Admin').split(' ')
 
   return (
-    <ContexteAdmin.Provider value={{ admin, stats, actualiserStats }}>
+       <ContexteAdmin.Provider value={{ admin, stats, statsForum, actualiserStats }}>
       <div className="ad">
         {ouvert && <div className="ad-voile" onClick={() => setOuvert(false)} />}
 
@@ -106,7 +112,7 @@ export default function AdminShell({ children }) {
                       aria-current={actif ? 'page' : undefined}>
                       <Icone size={19} strokeWidth={1.75} />
                       <span>{l.label}</span>
-                      {l.badge && enAttente > 0 && <b className="ad-badge">{enAttente}</b>}
+                                          {l.badge && badges[l.badge] > 0 && <b className="ad-badge">{badges[l.badge]}</b>}
                     </Link>
                   )
                 })}

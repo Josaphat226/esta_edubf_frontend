@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Library, Upload, LogOut, UserRound } from 'lucide-react'
+import { Library, Upload, LogOut, UserRound, MessagesSquare } from 'lucide-react'
+import { api } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { initiales } from '@/lib/formats'
 import Logo from '@/components/Logo'
@@ -13,6 +14,7 @@ export default function Navbar() {
   const pathname = usePathname()
   const router = useRouter()
   const [menu, setMenu] = useState(false)
+  const [nouveaux, setNouveaux] = useState(0)
 
   // Le menu se referme quand on change de page ou qu'on appuie sur Échap
   useEffect(() => { setMenu(false) }, [pathname])
@@ -23,6 +25,21 @@ export default function Navbar() {
     return () => document.removeEventListener('keydown', surTouche)
   }, [menu])
 
+  // Nombre de réponses non lues dans tes discussions (vérifié chaque minute)
+  useEffect(() => {
+    if (!user) return
+    let actif = true
+    const verifier = () => {
+      if (document.visibilityState !== 'visible') return
+      api.get('/forum/notifications')
+        .then((r) => { if (actif) setNouveaux(r.data.total) })
+        .catch(() => {})
+    }
+    verifier()
+    const minuteur = setInterval(verifier, 60000)
+    return () => { actif = false; clearInterval(minuteur) }
+  }, [user, pathname])
+
   async function sortir() {
     setMenu(false)
     await logout()
@@ -31,6 +48,7 @@ export default function Navbar() {
 
   const surListe = pathname === '/sujets' || (pathname.startsWith('/sujets/') && pathname !== '/sujets/deposer')
   const surDepot = pathname === '/sujets/deposer'
+  const surForum = pathname === '/forum' || pathname.startsWith('/forum/')
   const lettres = user ? initiales(user.prenom, user.nom) : ''
 
   return (
@@ -42,6 +60,10 @@ export default function Navbar() {
           <nav className="nav-liens" aria-label="Navigation principale">
             <Link href="/sujets" className={`nav-lien${surListe ? ' nav-lien-actif' : ''}`}>Sujets</Link>
             <Link href="/sujets/deposer" className={`nav-lien${surDepot ? ' nav-lien-actif' : ''}`}>Déposer</Link>
+            <Link href="/forum" className={`nav-lien${surForum ? ' nav-lien-actif' : ''}`}>
+              Forum
+              {nouveaux > 0 && <span className="nav-pastille">{nouveaux > 9 ? '9+' : nouveaux}</span>}
+            </Link>
           </nav>
 
           <div className="nav-droite">
@@ -68,6 +90,13 @@ export default function Navbar() {
         <Link href="/sujets/deposer" className={`onglet${surDepot ? ' onglet-actif' : ''}`}>
           <Upload size={22} strokeWidth={1.75} />
           Déposer
+        </Link>
+        <Link href="/forum" className={`onglet${surForum ? ' onglet-actif' : ''}`}>
+          <span className="onglet-icone">
+            <MessagesSquare size={22} strokeWidth={1.75} />
+            {nouveaux > 0 && <span className="nav-pastille nav-pastille-coin">{nouveaux > 9 ? '9+' : nouveaux}</span>}
+          </span>
+          Forum
         </Link>
         <button type="button" className={`onglet${menu ? ' onglet-actif' : ''}`} onClick={() => setMenu((v) => !v)}>
           <UserRound size={22} strokeWidth={1.75} />

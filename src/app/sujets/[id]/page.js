@@ -10,8 +10,10 @@ import Alerte from '@/components/Alerte'
 import Feuille from '@/components/Feuille'
 import Confirmation from '@/components/Confirmation'
 import Lecteur from '@/components/Lecteur'
+import DiscussionsDocument from '@/components/forum/DiscussionsDocument'
 import { ChampSelect } from '@/components/Champs'
 import { MOTIFS, nomType, formaterTaille, formaterDate } from '@/lib/formats'
+
 
 function Detail() {
   const { id } = useParams()
@@ -120,7 +122,7 @@ function Detail() {
           <span className="badge-type">{nomType(doc.type_document)}</span>
           <h1 className="detail-titre">{doc.titre}</h1>
           <div className="tags-sombres">
-            <span>{doc.filiere}</span>
+                       <span>{(doc.filieres?.length ? doc.filieres : [doc.filiere]).join(' · ')}</span>
             <span>{doc.matiere}</span>
             <span>{doc.annee}</span>
           </div>
@@ -146,7 +148,7 @@ function Detail() {
             <div className="fiche">
               <div className="fiche-titre">Informations</div>
               <div className="fiche-ligne"><span>Type</span><b>{nomType(doc.type_document)}</b></div>
-              <div className="fiche-ligne"><span>Filière</span><b>{doc.filiere} · {doc.annee}</b></div>
+                          <div className="fiche-ligne"><span>{doc.filieres?.length > 1 ? 'Filières' : 'Filière'}</span><b>{(doc.filieres?.length ? doc.filieres : [doc.filiere]).join(' · ')} · {doc.annee}</b></div>
               <div className="fiche-ligne"><span>Matière</span><b>{doc.matiere}</b></div>
               {doc.annee_academique && <div className="fiche-ligne"><span>Année académique</span><b>{doc.annee_academique}</b></div>}
               <div className="fiche-ligne"><span>Format</span><b>{doc.type_fichier === 'pdf' ? 'PDF' : 'Image'} · {formaterTaille(doc.taille_octets)}</b></div>
@@ -175,6 +177,7 @@ function Detail() {
             </div>
           </aside>
         </div>
+             <DiscussionsDocument documentId={doc.id} />
       </div>
 
       <Feuille ouverte={signalement} onFermer={() => setSignalement(false)} titre="Signaler ce document">

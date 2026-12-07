@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
 import Navbar from '@/components/Navbar'
+import PiedDePage from '@/components/PiedDePage'
 
 // Cadre des pages réservées aux étudiants connectés.
 // Chaque page gère elle-même sa largeur (classe "conteneur"), pour que
@@ -28,6 +29,7 @@ export default function PageApp({ children }) {
     <div className="app-page">
       <Navbar />
       <main className="app-contenu">{children}</main>
+      <PiedDePage avecOnglets />
     </div>
   )
 }

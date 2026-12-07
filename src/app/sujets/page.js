@@ -70,7 +70,7 @@ function Carte({ d }) {
       </div>
       <span className="carte-titre">{d.titre}</span>
       <span className="carte-tags">
-        <span className="tag">{d.filiere} · {d.annee}</span>
+             <span className="tag">{(d.filieres?.length ? d.filieres : [d.filiere]).join(' · ')} · {d.annee}</span>
         <span className="tag">{d.matiere}</span>
         {d.annee_academique && <span className="tag">{d.annee_academique}</span>}
       </span>

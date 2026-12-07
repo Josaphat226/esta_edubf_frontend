@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  Pencil, Tag, BookOpen, GraduationCap, Calendar, CalendarRange,
+  Pencil, Tag, Calendar, CalendarRange,
   Upload, FileText, X, LoaderCircle, ImagePlus, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -11,11 +11,14 @@ import { useAuth } from '@/context/AuthContext'
 import PageApp from '@/components/PageApp'
 import Alerte from '@/components/Alerte'
 import { Champ, ChampSelect } from '@/components/Champs'
+import ChampMatiere from '@/components/ChampMatiere'
 import { imagesEnPdf } from '@/lib/imagesEnPdf'
+import { compresserPdf } from '@/lib/compresserPdf'
 import { ANNEES, TYPES, existeEn, formaterTaille, anneesAcademiques } from '@/lib/formats'
 
 const EXT_IMAGES = ['jpg', 'jpeg', 'png', 'webp']
-const TAILLE_MAX = 10 * 1024 * 1024 // 10 Mo pour le fichier final
+const TAILLE_MAX = 10 * 1024 * 1024 // 10 Mo pour le fichier final (après compression)
+const PDF_MAX = 40 * 1024 * 1024 // un PDF peut être plus gros au départ : il est compressé
 const IMAGE_MAX = 25 * 1024 * 1024 // 25 Mo par image avant réduction
 const NB_IMAGES_MAX = 30
 
@@ -30,14 +33,17 @@ function FormulaireDepot() {
   const [filieres, setFilieres] = useState([])
   const [form, setForm] = useState({
     titre: '', type_document: '', matiere: '',
-    filiere: user.filiere, annee: user.annee, annee_academique: '',
+    annee: user.annee, annee_academique: '',
   })
+  const [filieresChoisies, setFilieresChoisies] = useState([user.filiere])
+  const [matieres, setMatieres] = useState([]) // suggestions selon les filières et l'année
   // Soit un seul PDF, soit une ou plusieurs images (chacune avec son aperçu)
   const [pdf, setPdf] = useState(null)
   const [images, setImages] = useState([]) // [{ id, fichier, apercu }]
   const [survol, setSurvol] = useState(false)
   const [erreur, setErreur] = useState('')
-  const [etape, setEtape] = useState('') // '' | assemblage | envoi
+  const [etape, setEtape] = useState('') // '' | compression | envoi
+  const [avancement, setAvancement] = useState('')
 
   useEffect(() => {
     api.get('/filieres').then((r) => setFilieres(r.data.filieres)).catch(() => {})
@@ -45,15 +51,33 @@ function FormulaireDepot() {
 
   useEffect(() => () => adresses.current.forEach((u) => URL.revokeObjectURL(u)), [])
 
-  const filiereChoisie = filieres.find((f) => f.code === form.filiere)
-  const anneesDisponibles = filiereChoisie
-    ? ANNEES.filter((a) => existeEn(a.code, filiereChoisie))
-    : ANNEES
+  // Les matières proposées dépendent des filières cochées et de l'année
+  const cleFilieres = filieresChoisies.join(',')
+  useEffect(() => {
+    if (!form.annee || !cleFilieres) { setMatieres([]); return }
+    let annule = false
+    api.get('/matieres', { params: { filieres: cleFilieres, annee: form.annee } })
+      .then((r) => { if (!annule) setMatieres(r.data.matieres) })
+      .catch(() => { if (!annule) setMatieres([]) })
+    return () => { annule = true }
+  }, [cleFilieres, form.annee])
 
-  function changerFiliere(code) {
-    const f = filieres.find((x) => x.code === code)
-    const anneeValide = f && form.annee && existeEn(form.annee, f)
-    setForm({ ...form, filiere: code, annee: anneeValide ? form.annee : '' })
+  // Filières qui existent pour l'année choisie (ex. SSI : master seulement)
+  const filieresDisponibles = filieres.filter((f) => !form.annee || existeEn(form.annee, f))
+
+  function changerAnnee(code) {
+    setForm({ ...form, annee: code })
+    // on décoche les filières qui n'existent pas à ce niveau
+    setFilieresChoisies((courantes) => courantes.filter((c) => {
+      const f = filieres.find((x) => x.code === c)
+      return f && (!code || existeEn(code, f))
+    }))
+  }
+
+  function basculerFiliere(code) {
+    setFilieresChoisies((courantes) => (
+      courantes.includes(code) ? courantes.filter((c) => c !== code) : [...courantes, code]
+    ))
   }
 
   function proposerTitre(nom) {
@@ -68,7 +92,7 @@ function FormulaireDepot() {
     // Un PDF : il remplace tout le reste
     const unPdf = fichiers.find((f) => extension(f) === 'pdf')
     if (unPdf) {
-      if (unPdf.size > TAILLE_MAX) { setErreur('Le PDF dépasse 10 Mo.'); return }
+      if (unPdf.size > PDF_MAX) { setErreur('Le PDF dépasse 40 Mo.'); return }
       images.forEach((i) => URL.revokeObjectURL(i.apercu))
       setImages([])
       setPdf(unPdf)
@@ -135,22 +159,32 @@ function FormulaireDepot() {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
+    if (filieresChoisies.length === 0) {
+      setErreur('Choisis au moins une filière.')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
     setErreur('')
     try {
-      let fichierFinal = pdf
-      if (!fichierFinal && images.length === 1) {
-        if (images[0].fichier.size > TAILLE_MAX) throw new Error("L'image dépasse 10 Mo.")
-        fichierFinal = images[0].fichier
-      }
-      if (!fichierFinal) {
-        // Plusieurs images : on les assemble en un seul PDF
-        setEtape('assemblage')
+      // Tout est compressé avant l'envoi : le PDF est redessiné plus léger,
+      // les images sont réduites et assemblées en un seul PDF.
+      setEtape('compression')
+      setAvancement('')
+      let fichierFinal
+      if (pdf) {
+        const r = await compresserPdf(pdf, form.titre, (n, total) => setAvancement(`page ${n} sur ${total}`))
+        fichierFinal = r.fichier
+      } else {
         fichierFinal = await imagesEnPdf(images.map((i) => i.fichier), form.titre, TAILLE_MAX)
+      }
+      if (fichierFinal.size > TAILLE_MAX) {
+        throw new Error('Ce document reste trop lourd (plus de 10 Mo) même après compression. Essaie de le découper en deux.')
       }
 
       setEtape('envoi')
       const donnees = new FormData()
       Object.entries(form).forEach(([cle, valeur]) => donnees.append(cle, valeur))
+      donnees.append('filieres', filieresChoisies.join(','))
       donnees.append('fichier', fichierFinal)
 
       // Ce type de contenu est indispensable pour un envoi de fichier :
@@ -203,7 +237,7 @@ function FormulaireDepot() {
               <Upload size={30} strokeWidth={1.75} />
               <strong>Choisis un PDF ou des images</strong>
               <span>ou glisse-les ici · tu peux en sélectionner plusieurs</span>
-              <span>PDF, JPG, PNG ou WebP · 10 Mo maximum au total</span>
+              <span>PDF, JPG, PNG ou WebP · allégé automatiquement avant l&apos;envoi</span>
             </label>
           )}
 
@@ -279,11 +313,12 @@ function FormulaireDepot() {
                 <option value="">Choisis le type</option>
                 {TYPES.map((t) => <option key={t.code} value={t.code}>{t.nom}</option>)}
               </ChampSelect>
-              <Champ
-                label="Matière" icone={BookOpen} required maxLength={150}
-                placeholder="Ex : Réseaux locaux"
+              <ChampMatiere
+                required maxLength={150}
+                placeholder={matieres.length ? 'Choisis ou écris la matière' : 'Ex : Réseaux locaux'}
                 value={form.matiere}
-                onChange={(e) => setForm({ ...form, matiere: e.target.value })}
+                onChange={(valeur) => setForm((f) => ({ ...f, matiere: valeur }))}
+                matieres={matieres}
               />
             </div>
           </div>
@@ -292,23 +327,35 @@ function FormulaireDepot() {
         <h2 className="groupe-titre">Classement</h2>
         <div className="groupe">
           <div className="auth-form">
-            <div className="auth-row">
-              <ChampSelect
-                label="Filière" icone={GraduationCap} required
-                value={form.filiere}
-                onChange={(e) => changerFiliere(e.target.value)}
-              >
-                <option value="">Choisis la filière</option>
-                {filieres.map((f) => <option key={f.code} value={f.code}>{f.code}</option>)}
-              </ChampSelect>
-              <ChampSelect
-                label="Année" icone={Calendar} required
-                value={form.annee}
-                onChange={(e) => setForm({ ...form, annee: e.target.value })}
-              >
-                <option value="">Choisis l'année</option>
-                {anneesDisponibles.map((a) => <option key={a.code} value={a.code}>{a.code} · {a.nom}</option>)}
-              </ChampSelect>
+            <ChampSelect
+              label="Année" icone={Calendar} required
+              value={form.annee}
+              onChange={(e) => changerAnnee(e.target.value)}
+            >
+              <option value="">Choisis l'année</option>
+              {ANNEES.map((a) => <option key={a.code} value={a.code}>{a.code} · {a.nom}</option>)}
+            </ChampSelect>
+
+            <div className="champ-groupe">
+              <span className="champ-label">Filières concernées</span>
+              <div className="chips" role="group" aria-label="Filières concernées">
+                {filieresDisponibles.map((f) => (
+                  <button
+                    key={f.code}
+                    type="button"
+                    className={`chip${filieresChoisies.includes(f.code) ? ' chip-actif' : ''}`}
+                    aria-pressed={filieresChoisies.includes(f.code)}
+                    onClick={() => basculerFiliere(f.code)}
+                  >
+                    {f.code}
+                  </button>
+                ))}
+              </div>
+              <span className="forum-compteur" style={{ alignSelf: 'flex-start' }}>
+                {filieresChoisies.length === 0
+                  ? 'Coche au moins une filière.'
+                  : 'Coche toutes les filières qui ont ce cours : le document apparaîtra dans chacune.'}
+              </span>
             </div>
             <ChampSelect
               label="Année académique (facultatif)" icone={CalendarRange}
@@ -326,7 +373,9 @@ function FormulaireDepot() {
             {occupe
               ? <LoaderCircle size={18} strokeWidth={2} className="tourne" />
               : <Upload size={18} strokeWidth={2} />}
-            {etape === 'assemblage' ? 'Assemblage des images…' : etape === 'envoi' ? 'Envoi en cours…' : 'Déposer le document'}
+            {etape === 'compression'
+              ? `Compression${avancement ? ` · ${avancement}` : '…'}`
+              : etape === 'envoi' ? 'Envoi en cours…' : 'Déposer le document'}
           </button>
         </div>
       </form>

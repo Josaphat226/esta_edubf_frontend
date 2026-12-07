@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { LogIn, UserPlus, FileText, ClipboardCheck, BookOpen, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import Logo from '@/components/Logo'
+import PiedDePage from '@/components/PiedDePage'
 
 const POINTS = [
   { type: 'sujet', Icone: FileText, titre: 'Anciens sujets', texte: 'Examens, devoirs et partiels des années passées, classés par filière et par année.' },
@@ -138,7 +139,7 @@ export default function Accueil() {
         </div>
       </section>
 
-      <footer className="lp-pied">EduBF ESTA · Une plateforme entre étudiants</footer>
+      <PiedDePage />
     </div>
   )
 }
